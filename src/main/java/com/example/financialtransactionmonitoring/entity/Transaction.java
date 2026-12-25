@@ -68,6 +68,14 @@ public class Transaction {
     @Enumerated(EnumType.STRING)
     private RiskLevel riskLevel;
 
+    @ElementCollection
+    @CollectionTable(
+            name = "transaction_matched_rules",
+            joinColumns = @JoinColumn(name = "transaction_id")
+    )
+    @Column(name = "rule_name")
+    private List<String> matchedRules;
+
     @Column(name = "source_file_id")
     private String sourceFileId;
 

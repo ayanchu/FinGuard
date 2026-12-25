@@ -1,9 +1,11 @@
 package com.example.financialtransactionmonitoring.service;
 
+import com.example.financialtransactionmonitoring.dto.FraudDetectionResultDto;
 import com.example.financialtransactionmonitoring.dto.ImportResponseDto;
 import com.example.financialtransactionmonitoring.dto.TransactionCsvDto;
 import com.example.financialtransactionmonitoring.entity.Transaction;
 import com.example.financialtransactionmonitoring.enums.ImportStatus;
+import com.example.financialtransactionmonitoring.fraud.FraudDetectionService;
 import com.example.financialtransactionmonitoring.mapper.TransactionMapper;
 import com.example.financialtransactionmonitoring.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
@@ -23,15 +25,17 @@ import java.util.List;
 public class CsvImportService {
     private final TransactionMapper mapper;
     private final TransactionRepository repository;
+    private final FraudDetectionService fraudDetectionService;
 
-    public CsvImportService(TransactionMapper mapper, TransactionRepository repository) {
+    public CsvImportService(TransactionMapper mapper, TransactionRepository repository, FraudDetectionService fraudDetectionService) {
         this.mapper = mapper;
         this.repository = repository;
+        this.fraudDetectionService = fraudDetectionService;
     }
 
 
     public ImportResponseDto readCsv(Integer limit) throws IOException {
-        if(limit <= 0 || limit == null){
+        if( limit == null || limit <= 0){
             throw new IllegalArgumentException("Limit must be positive");
         }
 
@@ -97,6 +101,12 @@ public class CsvImportService {
                     continue;
                 }
 
+                FraudDetectionResultDto resultDto = fraudDetectionService.detectFraud(transaction);
+                transaction.setRiskLevel(resultDto.riskLevel());
+                transaction.setRiskScore(resultDto.riskScore());
+                transaction.setPredictedFraud(resultDto.predictedFraud());
+                transaction.setMatchedRules(resultDto.triggeredRules());
+
                 batch.add(transaction);
 
                 if(batch.size() >= batchSize)
@@ -116,7 +126,6 @@ public class CsvImportService {
         }
 
         long durationMs = (System.nanoTime() - start) / 1_000_000;
-
 
         if (failedRecords == 0) {
             status = ImportStatus.COMPLETED;
