@@ -26,11 +26,13 @@ public class CsvImportService {
     private final TransactionMapper mapper;
     private final TransactionRepository repository;
     private final FraudDetectionService fraudDetectionService;
+    private final FraudAlertService fraudAlertService;
 
-    public CsvImportService(TransactionMapper mapper, TransactionRepository repository, FraudDetectionService fraudDetectionService) {
+    public CsvImportService(TransactionMapper mapper, TransactionRepository repository, FraudDetectionService fraudDetectionService, FraudAlertService fraudAlertService) {
         this.mapper = mapper;
         this.repository = repository;
         this.fraudDetectionService = fraudDetectionService;
+        this.fraudAlertService = fraudAlertService;
     }
 
 
@@ -109,9 +111,14 @@ public class CsvImportService {
 
                 batch.add(transaction);
 
+
                 if(batch.size() >= batchSize)
                 {
-                    repository.saveAll(batch);
+                    List<Transaction> savedTransactions = repository.saveAll(batch);
+
+                    for (Transaction savedTransaction : savedTransactions) {
+                        fraudAlertService.createAlert(savedTransaction);
+                    }
                     importedRecords += batch.size();
                     batch.clear();
                 }
@@ -120,7 +127,11 @@ public class CsvImportService {
 
         if(!batch.isEmpty())
         {
-            repository.saveAll(batch);
+            List<Transaction> savedTransactions = repository.saveAll(batch);
+
+            for (Transaction savedTransaction : savedTransactions) {
+                fraudAlertService.createAlert(savedTransaction);
+            }
             importedRecords += batch.size();
             batch.clear();
         }

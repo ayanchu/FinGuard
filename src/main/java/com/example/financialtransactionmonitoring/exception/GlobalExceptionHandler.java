@@ -21,4 +21,16 @@ public class GlobalExceptionHandler {
             request.getRequestURI()
         );
     }
+
+    @ExceptionHandler(AlertNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handleAlertNotFoundException(AlertNotFoundException ex, HttpServletRequest request) {
+        return new ErrorResponse(
+            LocalDateTime.now(),
+            HttpStatus.NOT_FOUND.value(),
+            "Alert Not Found",
+            ex.getMessage(),
+            request.getRequestURI()
+        );
+    }
 }
